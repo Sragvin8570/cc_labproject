@@ -1,0 +1,45 @@
+# Secure Cloud Biometrics - Project Explanation
+
+## 1. Project Overview
+This project implements a privacy-preserving **Cloud Biometric Identification System**. It allows a client (like a mobile app or local device) to securely verify a person's identity using biometrics (like a fingerprint or face scan) against a database stored in the cloud. 
+
+The core innovation here is the use of an **Asymmetric Scalar-product-preserving Encryption (ASPE)** scheme. This means the client encrypts the biometric data *before* sending it to the cloud. The cloud server can calculate how similar the query is to the database templates using strictly the encrypted data. The server never decrypts the data, ensuring absolute privacy, but it still successfully finds the closest match and sends the encrypted results back to the client.
+
+## 2. File and Folder Breakdown
+
+### Theoretical Demonstration
+* **`biometric_cloud.py`**: This is a standalone Python script that demonstrates the underlying mathematics and cryptography of the project. It runs the entire simulation locally (without a web server) to prove that distance can be calculated on encrypted vectors. It contains the `SecureBiometrics` class (handling keys and encryption) and the `CloudServer` class (handling blind calculations).
+
+### The Cloud Server (Django Web Application)
+* **`manage.py`**: The standard Django command-line utility used to run the server (`python manage.py runserver`), apply database migrations, and manage the project.
+* **`cloud_backend/` (Folder)**: The core configuration folder for the Django project. It contains settings and main routing URLs.
+* **`db.sqlite3`**: The local SQLite database where the cloud server stores the encrypted biometric templates.
+* **`biometrics/` (Folder)**: The specific Django app that handles the API logic for the cloud server.
+  * **`models.py`**: Defines the database schema, specifically the `EncryptedTemplate` model, which stores a `user_name` and their `encrypted_data`.
+  * **`views.py`**: Contains the API endpoints that the client interacts with:
+    - `store_template()`: Endpoint (`/store/`) that receives encrypted templates from the data owner and saves them to the database.
+    - `identify()`: Endpoint (`/identify/`) that receives an encrypted query, loops through all stored templates, calculates the blind mathematical distance `_compute_distance()` between the query and each template, and returns these encrypted distances.
+
+### The Client Application
+* **`cloud_client.py`**: This script simulates the local device or mobile phone. It is the **only** part of the system that holds the Secret Key.
+  - It defines a `SecureBiometricsClient` class to handle encryption and decryption.
+  - It connects to the Django server over HTTP using the `requests` library.
+  - It pushes encrypted templates to the cloud, sends an encrypted query, receives the encrypted distances back, decrypts them locally, and determines the final match.
+
+## 3. How the Files Connect (The Architecture)
+1. **Setup**: The Data Owner uses `cloud_client.py` to encrypt raw biometric features of users (Alice, Bob, Eve). It sends HTTP POST requests to the Django server's `views.py` (`/store/` endpoint).
+2. **Storage**: Django's `views.py` takes the encrypted data and saves it into `db.sqlite3` using `models.py`. The cloud now has a database of gibberish numbers.
+3. **Query**: A user tries to log in. `cloud_client.py` captures their raw biometric query, encrypts it using the secret key, and sends it to `views.py` (`/identify/` endpoint).
+4. **Cloud Computation**: `views.py` calculates the squared Euclidean distance between the encrypted query and all encrypted templates in the database. It sends a dictionary of distances back to the client.
+5. **Decryption**: `cloud_client.py` receives the encrypted distances, applies the secret key to decrypt them into real Euclidean distances, and finds the smallest distance to declare a successful match.
+
+## 4. Application Flow and Output
+If you start the Django server (`python manage.py runserver`) and then run the client script (`python cloud_client.py`), you will see the following output in the client terminal:
+
+1. **Phase 1 (Uploading)**: The client encrypts templates for Alice, Bob, and Eve and sends POST requests to the cloud. You will see HTTP 201 Created success logs.
+2. **Phase 2 (Identifying)**: The client generates an encrypted query (close to Alice's profile) and sends it to the cloud.
+3. **Cloud Response**: The client receives a JSON response from the cloud containing large, meaningless numbers (the encrypted distances).
+4. **Phase 3 (Local Decryption)**: The client applies its private key. The script outputs the true decrypted distances (e.g., Alice's distance will be very close to 0, while Bob and Eve will be much higher).
+5. **Final Result**: The script outputs `[SUCCESS] SECURE MATCH FOUND: Alice`.
+
+If you run `python biometric_cloud.py` directly, you will see a similar output printed step-by-step to the console, explaining the mathematical transformations happening in the background without the network overhead.

@@ -16,8 +16,13 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.http import HttpResponse
+
+def home_view(request):
+    return HttpResponse("<h1>✅ Secure Biometrics Cloud API is Running!</h1><p>The server is working perfectly. You can now run the Python client test scripts from your terminal.</p>")
 
 urlpatterns = [
+    path('', home_view, name='home'),
     path('admin/', admin.site.urls),
     path('api/biometrics/', include('biometrics.urls')),
 ]

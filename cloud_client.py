@@ -15,8 +15,13 @@ class SecureBiometricsClient:
         """ Recover actual euclidean difference. """
         return encrypted_distance / (self.secret_scalar ** 2)
 
+import sys
+
 if __name__ == "__main__":
-    SERVER_URL = "http://biometrics-env.eba-wvrjjvz3.ap-south-1.elasticbeanstalk.com/api/biometrics"
+    if len(sys.argv) > 1 and sys.argv[1] == 'local':
+        SERVER_URL = "http://127.0.0.1:8000/api/biometrics"
+    else:
+        SERVER_URL = "http://biometrics-env.eba-wvrjjvz3.ap-south-1.elasticbeanstalk.com/api/biometrics"
     client_crypto = SecureBiometricsClient()
 
     print("="*50)
@@ -32,7 +37,7 @@ if __name__ == "__main__":
     }
     
     try:
-        requests.get("http://biometrics-env.eba-wvrjjvz3.ap-south-1.elasticbeanstalk.com/") # Just test if server is alive
+        requests.get(SERVER_URL.replace("/api/biometrics", "")) # Just test if server is alive
     except requests.exceptions.ConnectionError:
         print("ERROR: Django server is not running!")
         print("Please run `python manage.py runserver` first.")

@@ -2,9 +2,13 @@ import cv2
 import numpy as np
 import os
 import requests
+import sys
 from cloud_client import SecureBiometricsClient
 
-BASE_URL = "http://biometrics-env.eba-wvrjjvz3.ap-south-1.elasticbeanstalk.com/api/biometrics"
+if len(sys.argv) > 1 and sys.argv[1] == 'local':
+    BASE_URL = "http://127.0.0.1:8000/api/biometrics"
+else:
+    BASE_URL = "http://biometrics-env.eba-wvrjjvz3.ap-south-1.elasticbeanstalk.com/api/biometrics"
 DATASET_PATH = "dataset/Real"
 
 client = SecureBiometricsClient()
